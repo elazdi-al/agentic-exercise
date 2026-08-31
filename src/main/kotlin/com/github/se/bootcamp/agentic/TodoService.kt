@@ -5,6 +5,15 @@ import java.time.LocalDateTime
 /** Business logic over scheduled todos. */
 class TodoService {
 
+    private fun overlaps(a: ScheduledTodo, b: ScheduledTodo): Boolean =
+        a.start < b.end && b.start < a.end
+
+    private fun isActive(todo: ScheduledTodo): Boolean =
+        todo.status != Status.ARCHIVED && todo.start < todo.end
+
+    private fun candidates(todos: List<ScheduledTodo>): List<ScheduledTodo> =
+        todos.filter(::isActive).sortedWith(compareBy<ScheduledTodo> { it.start }.thenBy { it.id })
+
     /**
      * Returns every pair of todos whose scheduled ranges overlap.
      *
@@ -23,7 +32,16 @@ class TodoService {
      * See README.md for the full specification.
      */
     fun conflicts(todos: List<ScheduledTodo>): List<Pair<ScheduledTodo, ScheduledTodo>> {
-        TODO("Not implemented yet: this is the feature to implement")
+        val sorted = candidates(todos)
+        val result = mutableListOf<Pair<ScheduledTodo, ScheduledTodo>>()
+        for (i in sorted.indices) {
+            for (j in i + 1 until sorted.size) {
+                if (overlaps(sorted[i], sorted[j])) {
+                    result.add(sorted[i] to sorted[j])
+                }
+            }
+        }
+        return result
     }
 
     /**
@@ -33,6 +51,8 @@ class TodoService {
      * semantics as [conflicts].
      */
     fun isFree(todos: List<ScheduledTodo>, start: LocalDateTime, end: LocalDateTime): Boolean {
-        TODO("Not implemented yet: this is the feature to implement")
+        if (start >= end) return true
+        val query = ScheduledTodo(id = "", title = "", start = start, end = end, status = Status.CREATED)
+        return candidates(todos).none { overlaps(it, query) }
     }
 }
